@@ -6,3 +6,10 @@ build/
 *.iml
 .idea/
 local.properties
+
+# Android Gradle
+android/.gradle/
+android/app/build/
+
+# IDE
+.vscode/
