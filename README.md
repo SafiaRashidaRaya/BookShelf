@@ -6,8 +6,8 @@ Project ini dibuat untuk memenuhi tugas **Evaluasi Akhir Semester (EAS) mata kul
 
 ## 👥 Anggota Kelompok
 
-1. [Nama Kamu]
-2. Safia
+1. Rokhmatul Ilma Khanifa - 5053251001
+2. Safia Rashida Raya - 5053251026
 
 ## ✨ Fitur Aplikasi
 
