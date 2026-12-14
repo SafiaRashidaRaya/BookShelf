@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 /// Model & aturan logika buku. File ini sengaja tidak bergantung pada
 /// Flutter agar logika progres/status mudah diuji.
 
@@ -49,6 +51,10 @@ class Book {
   final bool isFavorite;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final DateTime? readingStartedAt;
+  final DateTime? completedAt;
+  final List<String> shelves;
+  final List<String> tags;
 
   const Book({
     this.id,
@@ -67,6 +73,10 @@ class Book {
     this.isFavorite = false,
     required this.createdAt,
     required this.updatedAt,
+    this.readingStartedAt,
+    this.completedAt,
+    this.shelves = const [],
+    this.tags = const [],
   });
 
   // ---------------------------------------------------------------------
@@ -106,10 +116,13 @@ class Book {
       case ReadingStatus.dropped:
         break;
     }
+    final stamp = now ?? DateTime.now();
     return copyWith(
       status: newStatus,
       currentPage: page,
-      updatedAt: now ?? DateTime.now(),
+      updatedAt: stamp,
+      readingStartedAt: newStatus == ReadingStatus.reading ? (readingStartedAt ?? stamp) : readingStartedAt,
+      completedAt: newStatus == ReadingStatus.completed ? stamp : (newStatus == ReadingStatus.reading ? null : completedAt),
     );
   }
 
@@ -129,6 +142,8 @@ class Book {
       currentPage: p,
       status: newStatus,
       updatedAt: now ?? DateTime.now(),
+      readingStartedAt: newStatus == ReadingStatus.reading ? (readingStartedAt ?? now ?? DateTime.now()) : readingStartedAt,
+      completedAt: newStatus == ReadingStatus.completed ? (completedAt ?? now ?? DateTime.now()) : null,
     );
   }
 
@@ -165,6 +180,10 @@ class Book {
     'is_favorite': isFavorite ? 1 : 0,
     'created_at': createdAt.toIso8601String(),
     'updated_at': updatedAt.toIso8601String(),
+    'reading_started_at': readingStartedAt?.toIso8601String(),
+    'completed_at': completedAt?.toIso8601String(),
+    'shelves': jsonEncode(shelves),
+    'tags': jsonEncode(tags),
   };
 
   factory Book.fromMap(Map<String, Object?> map) {
@@ -186,7 +205,16 @@ class Book {
       isFavorite: ((map['is_favorite'] as num?)?.toInt() ?? 0) == 1,
       createdAt: DateTime.tryParse((map['created_at'] as String?) ?? '') ?? now,
       updatedAt: DateTime.tryParse((map['updated_at'] as String?) ?? '') ?? now,
+      readingStartedAt: DateTime.tryParse((map['reading_started_at'] as String?) ?? ''),
+      completedAt: DateTime.tryParse((map['completed_at'] as String?) ?? ''),
+      shelves: _decodeStringList(map['shelves']),
+      tags: _decodeStringList(map['tags']),
     );
+  }
+
+  static List<String> _decodeStringList(Object? value) {
+    if (value is! String || value.isEmpty) return const [];
+    try { return (jsonDecode(value) as List).whereType<String>().toList(); } catch (_) { return const []; }
   }
 
   Book copyWith({
@@ -208,6 +236,12 @@ class Book {
     bool? isFavorite,
     DateTime? createdAt,
     DateTime? updatedAt,
+    DateTime? readingStartedAt,
+    bool clearReadingStartedAt = false,
+    DateTime? completedAt,
+    bool clearCompletedAt = false,
+    List<String>? shelves,
+    List<String>? tags,
   }) {
     return Book(
       id: id ?? this.id,
@@ -226,6 +260,10 @@ class Book {
       isFavorite: isFavorite ?? this.isFavorite,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      readingStartedAt: clearReadingStartedAt ? null : (readingStartedAt ?? this.readingStartedAt),
+      completedAt: clearCompletedAt ? null : (completedAt ?? this.completedAt),
+      shelves: shelves ?? this.shelves,
+      tags: tags ?? this.tags,
     );
   }
 }

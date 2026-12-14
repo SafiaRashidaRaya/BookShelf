@@ -42,7 +42,7 @@ class BookDetailScreen extends StatelessWidget {
                 : 'Tambah ke favorit',
             icon: Icon(
               book.isFavorite ? Icons.favorite : Icons.favorite_border,
-              color: book.isFavorite ? Colors.redAccent : null,
+              color: book.isFavorite ? const Color(0xFFFFB3D9) : null,
             ),
             onPressed: () => provider.toggleFavorite(book.id!),
           ),
@@ -101,9 +101,26 @@ class BookDetailScreen extends StatelessWidget {
                     visualDensity: VisualDensity.compact,
                     avatar: const Icon(Icons.category_outlined, size: 16),
                   ),
+                for (final shelf in book.shelves)
+                  Chip(label: Text(shelf), avatar: const Icon(Icons.auto_awesome_mosaic_rounded, size: 16), visualDensity: VisualDensity.compact),
+                for (final tag in book.tags)
+                  Chip(label: Text('#$tag'), avatar: const Icon(Icons.sell_outlined, size: 16), visualDensity: VisualDensity.compact),
               ],
             ),
-            const SizedBox(height: 20),
+            if (book.readingStartedAt != null || book.completedAt != null) ...[
+              AppCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Timeline membaca', style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 8),
+                if (book.readingStartedAt != null)
+                  ListTile(contentPadding: EdgeInsets.zero, dense: true, leading: const Icon(Icons.play_circle_outline),
+                    title: const Text('Mulai membaca'), subtitle: Text(DateFormat('d MMMM yyyy', 'id_ID').format(book.readingStartedAt!))),
+                if (book.completedAt != null)
+                  ListTile(contentPadding: EdgeInsets.zero, dense: true, leading: const Icon(Icons.check_circle_outline),
+                    title: const Text('Selesai membaca'), subtitle: Text(DateFormat('d MMMM yyyy', 'id_ID').format(book.completedAt!))),
+              ])),
+              const SizedBox(height: 12),
+            ],
+            const SizedBox(height: 8),
 
             // ---- Progres ----
             AppCard(

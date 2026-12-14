@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/book.dart';
 import '../providers/book_provider.dart';
@@ -29,7 +30,13 @@ class _AddEditBookScreenState extends State<AddEditBookScreen> {
   late final TextEditingController _pages;
   late final TextEditingController _cover;
   late ReadingStatus _status;
+  DateTime? _startedAt;
+  DateTime? _finishedAt;
   bool _saving = false;
+  List<String> _shelfOptions = [];
+  List<String> _tagOptions = [];
+  List<String> _selectedShelves = [];
+  List<String> _selectedTags = [];
 
   bool get _isEdit => widget.book != null;
 
@@ -46,6 +53,20 @@ class _AddEditBookScreenState extends State<AddEditBookScreen> {
     _pages = TextEditingController(text: b?.totalPages.toString() ?? '');
     _cover = TextEditingController(text: b?.coverUrl ?? '');
     _status = b?.status ?? ReadingStatus.wantToRead;
+    _startedAt = b?.readingStartedAt;
+    _finishedAt = b?.completedAt;
+    _selectedShelves = [...(b?.shelves ?? const <String>[])];
+    _selectedTags = [...(b?.tags ?? const <String>[])];
+    _loadCustomOptions();
+  }
+
+  Future<void> _loadCustomOptions() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _shelfOptions = prefs.getStringList('custom_shelves_v1') ?? [];
+      _tagOptions = prefs.getStringList('custom_tags_v1') ?? [];
+    });
   }
 
   @override
@@ -79,6 +100,12 @@ class _AddEditBookScreenState extends State<AddEditBookScreen> {
     final now = DateTime.now();
     final old = widget.book;
 
+    if (_startedAt != null && _finishedAt != null && _finishedAt!.isBefore(_startedAt!)) {
+      setState(() => _saving = false);
+      showSnack(context, 'Tanggal selesai tidak boleh sebelum tanggal mulai.');
+      return;
+    }
+
     final book = Book(
       id: old?.id,
       title: _title.text.trim(),
@@ -96,6 +123,10 @@ class _AddEditBookScreenState extends State<AddEditBookScreen> {
       isFavorite: old?.isFavorite ?? false,
       createdAt: old?.createdAt ?? now,
       updatedAt: now,
+      completedAt: _status == ReadingStatus.completed ? (_finishedAt ?? now) : null,
+      readingStartedAt: _status == ReadingStatus.wantToRead ? null : (_startedAt ?? now),
+      shelves: _selectedShelves,
+      tags: _selectedTags,
     );
 
     try {
@@ -206,6 +237,30 @@ class _AddEditBookScreenState extends State<AddEditBookScreen> {
                     ),
                 ],
               ),
+              if (_shelfOptions.isNotEmpty || _tagOptions.isNotEmpty) ...[
+                const SizedBox(height: 18),
+                Text('Rak kustom', style: Theme.of(context).textTheme.titleSmall),
+                const SizedBox(height: 8),
+                if (_shelfOptions.isEmpty) const Text('Belum ada rak. Buat rak dari menu Kebiasaan.'),
+                Wrap(spacing: 8, runSpacing: 4, children: [
+                  for (final shelf in _shelfOptions)
+                    FilterChip(label: Text(shelf), selected: _selectedShelves.contains(shelf),
+                      onSelected: (selected) => setState(() {
+                        selected ? _selectedShelves.add(shelf) : _selectedShelves.remove(shelf);
+                      })),
+                ]),
+                const SizedBox(height: 12),
+                Text('Tag kustom', style: Theme.of(context).textTheme.titleSmall),
+                const SizedBox(height: 8),
+                if (_tagOptions.isEmpty) const Text('Belum ada tag. Buat tag dari menu Kebiasaan.'),
+                Wrap(spacing: 8, runSpacing: 4, children: [
+                  for (final tag in _tagOptions)
+                    FilterChip(label: Text('#$tag'), selected: _selectedTags.contains(tag),
+                      onSelected: (selected) => setState(() {
+                        selected ? _selectedTags.add(tag) : _selectedTags.remove(tag);
+                      })),
+                ]),
+              ],
               gap,
               TextFormField(
                 controller: _pages,
@@ -302,6 +357,33 @@ class _AddEditBookScreenState extends State<AddEditBookScreen> {
                   ],
                 ),
               ],
+              const SizedBox(height: 14),
+              Text('Tanggal membaca', style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final picked = await showDatePicker(context: context,
+                    initialDate: _startedAt ?? DateTime.now(),
+                    firstDate: DateTime(1950), lastDate: DateTime.now());
+                  if (picked != null) setState(() => _startedAt = picked);
+                },
+                icon: const Icon(Icons.calendar_today_rounded),
+                label: Text(_startedAt == null ? 'Pilih tanggal mulai' : 'Mulai: ${_startedAt!.day}/${_startedAt!.month}/${_startedAt!.year}'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final picked = await showDatePicker(context: context,
+                    initialDate: _finishedAt ?? DateTime.now(),
+                    firstDate: _startedAt ?? DateTime(1950), lastDate: DateTime.now());
+                  if (picked != null) setState(() => _finishedAt = picked);
+                },
+                icon: const Icon(Icons.event_available_rounded),
+                label: Text(_finishedAt == null ? 'Pilih tanggal selesai (opsional)' : 'Selesai: ${_finishedAt!.day}/${_finishedAt!.month}/${_finishedAt!.year}'),
+              ),
+              if (_finishedAt != null)
+                Align(alignment: Alignment.centerRight, child: TextButton(
+                  onPressed: () => setState(() => _finishedAt = null),
+                  child: const Text('Hapus tanggal selesai'))),
               const SizedBox(height: 28),
               Row(
                 children: [

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/book.dart';
 import '../providers/book_provider.dart';
 import '../providers/theme_provider.dart';
+import '../theme/app_theme.dart';
 import '../utils/navigation.dart';
 import '../widgets/app_card.dart';
 import '../widgets/book_cover.dart';
@@ -64,170 +65,243 @@ class DashboardScreen extends StatelessWidget {
     final stats = books.stats;
     final textTheme = Theme.of(context).textTheme;
 
+    final topInset = MediaQuery.of(context).padding.top;
+
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => openBookForm(context),
         icon: const Icon(Icons.add),
         label: const Text('Tambah Buku'),
       ),
-      body: SafeArea(
-        child: books.isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : ListView(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 96),
-                children: [
-                  // ---- Sapaan + toggle dark mode ----
-                  Row(
+      body: books.isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: const EdgeInsets.only(bottom: 96),
+              children: [
+                // ---- Hero bergradasi: sapaan + progres ----
+                Container(
+                  decoration: const BoxDecoration(
+                    gradient: AppTheme.primaryGradient,
+                    borderRadius: BorderRadius.vertical(
+                      bottom: Radius.circular(32),
+                    ),
+                  ),
+                  child: Stack(
                     children: [
-                      Expanded(
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(8),
-                          onTap: () => _editName(context),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${_greeting()},',
-                                style: textTheme.bodyMedium,
-                              ),
-                              Text(
-                                theme.userName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: textTheme.headlineSmall?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ],
+                      Positioned(
+                        right: -40,
+                        top: -30,
+                        child: Container(
+                          width: 150,
+                          height: 150,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white.withAlpha(24),
                           ),
                         ),
                       ),
-                      IconButton.filledTonal(
-                        tooltip: theme.isDark ? 'Mode terang' : 'Mode gelap',
-                        onPressed: theme.toggleDark,
-                        icon: Icon(
-                          theme.isDark
-                              ? Icons.light_mode_rounded
-                              : Icons.dark_mode_rounded,
+                      Positioned(
+                        right: 50,
+                        bottom: -40,
+                        child: Container(
+                          width: 90,
+                          height: 90,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppTheme.pink.withAlpha(50),
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(20, topInset + 16, 20, 24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(8),
+                                    onTap: () => _editName(context),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '${_greeting()},',
+                                          style: textTheme.bodyMedium?.copyWith(
+                                            color: Colors.white.withAlpha(225),
+                                          ),
+                                        ),
+                                        Text(
+                                          theme.userName,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: textTheme.headlineMedium
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.w800,
+                                                color: Colors.white,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: theme.isDark
+                                      ? 'Mode terang'
+                                      : 'Mode gelap',
+                                  style: IconButton.styleFrom(
+                                    backgroundColor: Colors.white.withAlpha(40),
+                                    foregroundColor: Colors.white,
+                                  ),
+                                  onPressed: theme.toggleDark,
+                                  icon: Icon(
+                                    theme.isDark
+                                        ? Icons.light_mode_rounded
+                                        : Icons.dark_mode_rounded,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 22),
+                            if (stats.totalBooks == 0)
+                              Text(
+                                'Yuk, mulai isi rak bukumu.',
+                                style: textTheme.titleMedium?.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              )
+                            else ...[
+                              Text(
+                                'Progres membaca',
+                                style: textTheme.titleSmall?.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              ReadingProgressBar(
+                                fraction: stats.overallProgress,
+                                onDark: true,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                '${stats.pagesRead} dari ${stats.totalPages} halaman '
+                                'di seluruh koleksi sudah dibaca',
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: Colors.white.withAlpha(225),
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 20),
+                ),
 
-                  if (stats.totalBooks == 0)
-                    SizedBox(
-                      height: 380,
-                      child: EmptyState(
-                        icon: Icons.auto_stories_rounded,
-                        title: 'Rak bukumu masih kosong',
-                        message:
-                            'Mulai dengan menambahkan buku pertama untuk melacak '
-                            'progres, rating, dan catatan bacaanmu.',
-                        actionLabel: 'Tambah Buku Pertama',
-                        onAction: () => openBookForm(context),
-                      ),
-                    )
-                  else ...[
-                    StatGrid(
-                      tiles: [
-                        StatTile(
-                          icon: Icons.library_books_rounded,
-                          value: '${stats.totalBooks}',
-                          label: 'Total buku',
-                          color: Theme.of(context).colorScheme.primary,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (stats.totalBooks == 0)
+                        SizedBox(
+                          height: 380,
+                          child: EmptyState(
+                            icon: Icons.auto_stories_rounded,
+                            title: 'Rak bukumu masih kosong',
+                            message:
+                                'Mulai dengan menambahkan buku pertama untuk melacak '
+                                'progres, rating, dan catatan bacaanmu.',
+                            actionLabel: 'Tambah Buku Pertama',
+                            onAction: () => openBookForm(context),
+                          ),
+                        )
+                      else ...[
+                        StatGrid(
+                          tiles: [
+                            StatTile(
+                              icon: Icons.library_books_rounded,
+                              value: '${stats.totalBooks}',
+                              label: 'Total buku',
+                              color: AppTheme.violet,
+                            ),
+                            StatTile(
+                              icon: StatusStyle.icon(ReadingStatus.reading),
+                              value: '${stats.countOf(ReadingStatus.reading)}',
+                              label: 'Sedang dibaca',
+                              color: AppTheme.fuchsia,
+                            ),
+                            StatTile(
+                              icon: StatusStyle.icon(ReadingStatus.completed),
+                              value:
+                                  '${stats.countOf(ReadingStatus.completed)}',
+                              label: 'Selesai dibaca',
+                              color: StatusStyle.color(ReadingStatus.completed),
+                            ),
+                            StatTile(
+                              icon: StatusStyle.icon(ReadingStatus.wantToRead),
+                              value:
+                                  '${stats.countOf(ReadingStatus.wantToRead)}',
+                              label: 'Ingin dibaca',
+                              color: StatusStyle.color(
+                                ReadingStatus.wantToRead,
+                              ),
+                            ),
+                          ],
                         ),
-                        StatTile(
-                          icon: StatusStyle.icon(ReadingStatus.reading),
-                          value: '${stats.countOf(ReadingStatus.reading)}',
-                          label: 'Sedang dibaca',
-                          color: StatusStyle.color(ReadingStatus.reading),
+                        const SizedBox(height: 16),
+
+                        // ---- Grafik ----
+                        AppCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Statistik membaca',
+                                style: textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              StatusPieChart(stats: stats),
+                            ],
+                          ),
                         ),
-                        StatTile(
-                          icon: StatusStyle.icon(ReadingStatus.completed),
-                          value: '${stats.countOf(ReadingStatus.completed)}',
-                          label: 'Selesai dibaca',
-                          color: StatusStyle.color(ReadingStatus.completed),
+                        const SizedBox(height: 20),
+
+                        // ---- Buku terbaru ----
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Terakhir dibaca / ditambahkan',
+                                style: textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => onNavigate(1),
+                              child: const Text('Lihat semua'),
+                            ),
+                          ],
                         ),
-                        StatTile(
-                          icon: StatusStyle.icon(ReadingStatus.wantToRead),
-                          value: '${stats.countOf(ReadingStatus.wantToRead)}',
-                          label: 'Ingin dibaca',
-                          color: StatusStyle.color(ReadingStatus.wantToRead),
-                        ),
+                        const SizedBox(height: 8),
+                        for (final b in books.recentBooks)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: _RecentTile(book: b),
+                          ),
                       ],
-                    ),
-                    const SizedBox(height: 16),
-
-                    // ---- Ringkasan progres ----
-                    AppCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Ringkasan progres membaca',
-                            style: textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          ReadingProgressBar(fraction: stats.overallProgress),
-                          const SizedBox(height: 8),
-                          Text(
-                            '${stats.pagesRead} dari ${stats.totalPages} halaman '
-                            'di seluruh koleksi sudah dibaca',
-                            style: textTheme.bodySmall,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // ---- Grafik ----
-                    AppCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Statistik membaca',
-                            style: textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          StatusPieChart(stats: stats),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-
-                    // ---- Buku terbaru ----
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Terakhir dibaca / ditambahkan',
-                            style: textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () => onNavigate(1),
-                          child: const Text('Lihat semua'),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    for (final b in books.recentBooks)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: _RecentTile(book: b),
-                      ),
-                  ],
-                ],
-              ),
-      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
     );
   }
 }

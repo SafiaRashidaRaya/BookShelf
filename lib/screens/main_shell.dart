@@ -4,6 +4,7 @@ import 'dashboard_screen.dart';
 import 'my_books_screen.dart';
 import 'reading_list_screen.dart';
 import 'statistics_screen.dart';
+import 'reading_habits_screen.dart';
 
 /// Kerangka utama dengan bottom navigation (Material 3 NavigationBar).
 class MainShell extends StatefulWidget {
@@ -25,6 +26,7 @@ class _MainShellState extends State<MainShell> {
       const MyBooksScreen(),
       const ReadingListScreen(),
       const StatisticsScreen(),
+      const ReadingHabitsScreen(),
     ];
     return Scaffold(
       body: IndexedStack(index: _index, children: pages),
@@ -51,6 +53,11 @@ class _MainShellState extends State<MainShell> {
             icon: Icon(Icons.bar_chart_outlined),
             selectedIcon: Icon(Icons.bar_chart_rounded),
             label: 'Statistik',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.local_fire_department_outlined),
+            selectedIcon: Icon(Icons.local_fire_department_rounded),
+            label: 'Kebiasaan',
           ),
         ],
       ),

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../utils/constants.dart';
+import '../theme/app_theme.dart';
 
 /// Cover buku dari URL. Jika kosong/gagal dimuat, tampil placeholder.
 class BookCover extends StatelessWidget {
@@ -40,14 +40,13 @@ class BookCover extends StatelessWidget {
   }
 
   Widget _placeholder(BuildContext context, {bool loading = false}) {
-    final scheme = Theme.of(context).colorScheme;
     final initial = title.trim().isEmpty ? '?' : title.trim()[0].toUpperCase();
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [alpha(scheme.primary, 0.85), alpha(scheme.tertiary, 0.75)],
+          colors: [AppTheme.violet, AppTheme.fuchsia],
         ),
       ),
       alignment: Alignment.center,

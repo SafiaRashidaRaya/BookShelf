@@ -4,6 +4,7 @@ import '../models/book.dart';
 import '../models/reading_stats.dart';
 import '../repositories/book_repository.dart';
 import '../services/statistics_service.dart';
+import '../services/reading_activity_service.dart';
 
 /// State utama aplikasi. Setiap perubahan ditulis ke SQLite lebih dulu,
 /// lalu data dimuat ulang sehingga semua halaman langsung ter-update.
@@ -14,6 +15,8 @@ class BookProvider extends ChangeNotifier {
   BookProvider(this._repo, this._statsService);
 
   bool _loading = true;
+  int _activityRevision = 0;
+  int get activityRevision => _activityRevision;
   List<Book> _allBooks = []; // diurutkan dari yang terakhir diperbarui
   List<Book> _filtered = [];
   List<String> _genres = [];
@@ -110,6 +113,10 @@ class BookProvider extends ChangeNotifier {
 
   Future<void> addBook(Book book) async {
     await _repo.add(book.normalized());
+    if (book.status == ReadingStatus.reading || book.status == ReadingStatus.completed) {
+      await ReadingActivityService.recordToday();
+      _activityRevision++;
+    }
     await refresh();
   }
 
@@ -132,11 +139,24 @@ class BookProvider extends ChangeNotifier {
     await refresh();
   }
 
-  Future<void> changeStatus(int id, ReadingStatus status) =>
-      _modify(id, (b) => b.withStatus(status));
+  Future<void> changeStatus(int id, ReadingStatus status) async {
+    await _modify(id, (b) => b.withStatus(status));
+    if (status == ReadingStatus.reading || status == ReadingStatus.completed) {
+      await ReadingActivityService.recordToday();
+      _activityRevision++;
+      notifyListeners();
+    }
+  }
 
-  Future<void> updateProgress(int id, int page) =>
-      _modify(id, (b) => b.withCurrentPage(page));
+  Future<void> updateProgress(int id, int page) async {
+    final before = await _repo.getById(id);
+    await _modify(id, (b) => b.withCurrentPage(page));
+    if (before != null && page > before.currentPage) {
+      await ReadingActivityService.recordToday();
+      _activityRevision++;
+      notifyListeners();
+    }
+  }
 
   /// [rating] null = hapus rating. Nilai dibatasi 1..5.
   Future<void> setRating(int id, int? rating) => _modify(

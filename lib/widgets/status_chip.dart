@@ -8,13 +8,13 @@ class StatusStyle {
   static Color color(ReadingStatus s) {
     switch (s) {
       case ReadingStatus.wantToRead:
-        return const Color(0xFFB8860B);
+        return const Color(0xFFF59E0B);
       case ReadingStatus.reading:
-        return const Color(0xFF2E7D6B);
+        return const Color(0xFF7C3AED);
       case ReadingStatus.completed:
-        return const Color(0xFF3E8E41);
+        return const Color(0xFF10B981);
       case ReadingStatus.dropped:
-        return const Color(0xFF9E5A5A);
+        return const Color(0xFFEC4899);
     }
   }
 

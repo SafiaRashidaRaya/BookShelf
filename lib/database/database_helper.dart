@@ -9,7 +9,7 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._();
 
   static const String _dbName = 'bookshelf.db';
-  static const int _dbVersion = 1;
+  static const int _dbVersion = 3;
   static const String table = 'books';
 
   Database? _db;
@@ -18,7 +18,7 @@ class DatabaseHelper {
 
   Future<Database> _open() async {
     final path = join(await getDatabasesPath(), _dbName);
-    return openDatabase(path, version: _dbVersion, onCreate: _onCreate);
+    return openDatabase(path, version: _dbVersion, onCreate: _onCreate, onUpgrade: _onUpgrade);
   }
 
   Future<void> _onCreate(Database db, int version) async {
@@ -39,11 +39,26 @@ class DatabaseHelper {
         cover_url TEXT,
         is_favorite INTEGER DEFAULT 0,
         created_at TEXT,
-        updated_at TEXT
+        updated_at TEXT,
+        shelves TEXT NOT NULL DEFAULT '[]',
+        tags TEXT NOT NULL DEFAULT '[]'
       )
     ''');
     await db.execute('CREATE INDEX idx_books_status ON $table(status)');
     await db.execute('CREATE INDEX idx_books_genre ON $table(genre)');
+    await db.execute('ALTER TABLE $table ADD COLUMN reading_started_at TEXT');
+    await db.execute('ALTER TABLE $table ADD COLUMN completed_at TEXT');
+  }
+
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await db.execute('ALTER TABLE $table ADD COLUMN reading_started_at TEXT');
+      await db.execute('ALTER TABLE $table ADD COLUMN completed_at TEXT');
+    }
+    if (oldVersion < 3) {
+      await db.execute("ALTER TABLE $table ADD COLUMN shelves TEXT NOT NULL DEFAULT '[]'");
+      await db.execute("ALTER TABLE $table ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'");
+    }
   }
 
   // ------------------------------------------------------------------
